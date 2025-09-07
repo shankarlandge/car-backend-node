@@ -196,7 +196,7 @@ const rideDetails = asyncHandler(async (req, res) => {
 
   let pickupDistanceKm = null;
   let estimatedPickupTime = null;
-
+  let driverRating = null;
   if (ride.driver?.driver?.location?.coordinates) {
     const [pickupLng, pickupLat] = ride.pickup.location.coordinates;
     const [driverLng, driverLat] = ride.driver.driver.location.coordinates;
@@ -211,14 +211,60 @@ const rideDetails = asyncHandler(async (req, res) => {
     estimatedPickupTime = `${Math.max(3, Math.round((distanceMeters / 1000) * 2))} min`;
   }
 
+   if (ride.driver?._id) {
+    const ratings = await Rating.aggregate([
+      { $match: { toUser: ride.driver._id } },
+      { $group: { _id: null, avgRating: { $avg: "$stars" } } }
+    ]);
+
+    driverRating = ratings.length > 0 ? ratings[0].avgRating.toFixed(1) : null;
+  }
+  if(ride.status=='accepted'){
+res.json({
+    success: true,
+    data: {
+      ...ride.toObject(),
+      pickupDistanceKm,
+      estimatedPickupTime,
+      driverRating,
+  }
+  });
+  }else{
   res.json({
     success: true,
     data: {
       ...ride.toObject(),
       pickupDistanceKm,
-      estimatedPickupTime
-    }
+      estimatedPickupTime,
+      driverRating,
+      "driver": {
+      "_id": "68b7f0727b2b9c9a4ca6d627",
+      "name": "kamlesh shelar",
+      "phone": "+917020674054",
+      "driver": {
+        "vehicle": {
+          "brand": "Toyota",
+          "model": "Innova",
+          "color": "White",
+          "plate": "MH12AB1234"
+        },
+        "location": {
+          "type": "Point",
+          "coordinates": [
+            73.9476,
+            18.5539
+          ]
+        }
+      }
+    },
+    "pickupDistanceKm": "0.00",
+    "estimatedPickupTime": "3 min",
+    "otpExpiry": "2025-09-07T08:33:36.859Z",
+    "startOtp": "1234",
+  }
   });
+  }
+
 });
 
 
