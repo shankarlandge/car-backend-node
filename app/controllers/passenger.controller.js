@@ -289,7 +289,16 @@ const cancelRide = asyncHandler(async (req, res) => {
 });
 
 const myRides = asyncHandler(async (req, res) => {
-  const rides = await Ride.find({ passenger: req.user._id }).sort('-createdAt');
+  const { status } = req.query; // e.g., ?status=completed
+
+  // Build filter
+  const filter = { passenger: req.user._id };
+  if (status) {
+    filter.status = status; // Only one status at a time
+  }
+
+  const rides = await Ride.find(filter).select('-nearbyDrivers').sort('-createdAt').populate('passenger', '-password -__v').populate('driver', '-password -__v');
+
   res.json({ success: true, data: rides });
 });
 

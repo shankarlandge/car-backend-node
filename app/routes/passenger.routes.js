@@ -200,11 +200,28 @@ router.post('/rides/:id/cancel', authMiddleware, cancelRide);
  *     tags: [Passenger]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [requested, assigned, accepted, arriving, started, completed, cancelled]
+ *           example: completed
+ *         description: Optional filter to get rides by a specific status
  *     responses:
  *       200:
- *         description: List of passenger rides
+ *         description: List of passenger rides (filtered by status if provided)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
  */
 router.get('/rides', authMiddleware, myRides);
+
 
 /**
  * @swagger

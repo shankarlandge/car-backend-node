@@ -35,10 +35,10 @@ exports.register = async (req, res) => {
 
       // Save documents & vehicle if provided
       user.driver.documents = {
-        license: license ? saveBase64File(license, 'drivers', 'license') : null,
-        policeVerification: policeVerification ? saveBase64File(policeVerification, 'drivers', 'policeVerification') : null,
-        carFront: carFront ? saveBase64File(carFront, 'drivers', 'carFront') : null,
-        carBack: carBack ? saveBase64File(carBack, 'drivers', 'carBack') : null
+        license: license ? saveBase64File(license, 'drivers', 'license',req) : null,
+        policeVerification: policeVerification ? saveBase64File(policeVerification, 'drivers', 'policeVerification',req) : null,
+        carFront: carFront ? saveBase64File(carFront, 'drivers', 'carFront',req) : null,
+        carBack: carBack ? saveBase64File(carBack, 'drivers', 'carBack',req) : null
       };
       user.driver.vehicle = vehicle || {};
 
@@ -256,10 +256,10 @@ exports.updateAuthUser = async (req, res) => {
     if (user.role === 'driver') {
       user.driver.documents = {
         ...user.driver.documents,
-        license: license ? saveBase64File(license, 'drivers', 'license') : user.driver.documents?.license,
-        policeVerification: policeVerification ? saveBase64File(policeVerification, 'drivers', 'policeVerification') : user.driver.documents?.policeVerification,
-        carFront: carFront ? saveBase64File(carFront, 'drivers', 'carFront') : user.driver.documents?.carFront,
-        carBack: carBack ? saveBase64File(carBack, 'drivers', 'carBack') : user.driver.documents?.carBack
+        license: license ? saveBase64File(license, 'drivers', 'license',req) : user.driver.documents?.license,
+        policeVerification: policeVerification ? saveBase64File(policeVerification, 'drivers', 'policeVerification',req) : user.driver.documents?.policeVerification,
+        carFront: carFront ? saveBase64File(carFront, 'drivers', 'carFront',req) : user.driver.documents?.carFront,
+        carBack: carBack ? saveBase64File(carBack, 'drivers', 'carBack',req) : user.driver.documents?.carBack
       };
 
       if (vehicle) {

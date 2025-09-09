@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const saveBase64File = (base64String, folderName, filePrefix) => {
+const saveBase64File = (base64String, folderName, filePrefix,req) => {
   try {
     if (!base64String) return null;
 
@@ -19,7 +19,8 @@ const saveBase64File = (base64String, folderName, filePrefix) => {
     const filePath = path.join(uploadDir, fileName);
 
     fs.writeFileSync(filePath, buffer);
-    return `/uploads/${folderName}/${fileName}`; // return relative path for frontend
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    return `${baseUrl}/uploads/${folderName}/${fileName}`; // return absolute path for frontend
   } catch (err) {
     console.error('Error saving base64 file:', err);
     return null;
