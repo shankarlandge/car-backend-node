@@ -15,7 +15,7 @@ const listDrivers = asyncHandler(async (req, res) => {
 });
 
 const verifyDriver = asyncHandler(async (req, res) => {
-  const { driverId, status } = req.body; // 'verified' | 'rejected' | 'pending'
+  const { driverId, status } = req.body;
   const driver = await User.findById(driverId);
   if (!driver || driver.role !== 'driver') return res.status(StatusCodes.NOT_FOUND).json({ success: false, message: 'Driver not found' });
   driver.driver.verificationStatus = status;
