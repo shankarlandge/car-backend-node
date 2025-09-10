@@ -12,6 +12,9 @@ const driverRoutes= require('./app/routes/driver.routes.js');
 const adminRoutes= require('./app/routes/admin.routes.js');
 const paymentRoutes= require('./app/routes/payment.routes.js');
 const geocodeRoutes= require('./app/routes/geocodeRoutes.js');
+const complaintRoutes = require('./app/routes/complaint.routes.js');
+const referralRoutes = require('./app/routes/referral.routes');
+const contactRoutes = require('./app/routes/contact.routes.js');
 // const { notFound, errorHandler }= require('./app/middleware/errorMiddleware.js');
 
 
@@ -49,6 +52,9 @@ app.use('/api/driver', driverRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/api/geocode', geocodeRoutes);
+app.use('/api/complaints', complaintRoutes);
+app.use('/api/referral', referralRoutes);
+app.use('/api/contact', contactRoutes)
 //swagger
 app.use('/api-docs', swaggerUi.serve, (req, res) => {
     userOption(req.query.option)(req, res);

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { getUsersByRole, updateUserLocation, getNearbyDrivers } = require('../controllers/userController');
+const { getUsersByRole, updateUserLocation, getNearbyDrivers, deleteAccount } = require('../controllers/userController');
 const authMiddleware = require('../middleware/authmiddleware');
 
 /**
@@ -70,6 +70,36 @@ router.put('/update-location', authMiddleware, updateUserLocation);
  */
 router.get('/nearby-drivers', authMiddleware, getNearbyDrivers);
 
+
+/**
+ * @swagger
+ * /api/account/me:
+ *   delete:
+ *     summary: Delete my account permanently
+ *     description: Deletes the currently authenticated user's account and all related data. This action cannot be undone.
+ *     tags: [Account]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Account deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Your account has been deleted."
+ *       401:
+ *         description: Unauthorized (invalid or missing token)
+ *       404:
+ *         description: Account not found
+ */
+router.delete('/me', authMiddleware, deleteAccount);
 
 
 module.exports = router;

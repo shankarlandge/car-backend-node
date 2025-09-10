@@ -31,6 +31,11 @@ const UserSchema = new mongoose.Schema({
   name: { type: String, required: true },
   email: { type: String, index: true, sparse: true },
   phone: { type: String, unique: true, sparse: true },
+  referralCode: { type: String, index: true, unique: true, sparse: true },
+  referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  referralCredits: { type: Number, default: 0 },
+  deleted: { type: Boolean, default: false },
+  deletedAt: Date,
   avatarUrl: String,
   driver: DriverSchema
 }, { timestamps: true });
