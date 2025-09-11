@@ -33,8 +33,12 @@ const RideSchema = new mongoose.Schema({
   nearbyDrivers: [NearbyDriverSchema],
   fare: { type: Number, default: 0 },
   surgeMultiplier: { type: Number, default: 1 },
-  paymentMethod: { type: String, enum: ['cash', 'card', 'wallet'], default: 'cash' },
-   // ...existing fields
+ // ✅ Payment related fields
+  paymentStatus: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
+  paymentProvider: { type: String, enum: ['razorpay', 'stripe', 'cash'], default: 'cash' },
+  paymentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Payment' },
+  cancelReason: { type: String },
+  cancelBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   startOtp: { type: String },
   otpExpiry: { type: Date },
   distanceKm: Number,

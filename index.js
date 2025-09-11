@@ -15,6 +15,8 @@ const geocodeRoutes= require('./app/routes/geocodeRoutes.js');
 const complaintRoutes = require('./app/routes/complaint.routes.js');
 const referralRoutes = require('./app/routes/referral.routes');
 const contactRoutes = require('./app/routes/contact.routes.js');
+const chatRoutes = require('./app/routes/chat.routes.js');
+const callRoutes = require('./app/routes/call.routes.js');
 // const { notFound, errorHandler }= require('./app/middleware/errorMiddleware.js');
 
 
@@ -55,6 +57,10 @@ app.use('/api/geocode', geocodeRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/referral', referralRoutes);
 app.use('/api/contact', contactRoutes)
+app.use('/api/chat', chatRoutes);
+app.use('/api/call', callRoutes);
+
+
 //swagger
 app.use('/api-docs', swaggerUi.serve, (req, res) => {
     userOption(req.query.option)(req, res);

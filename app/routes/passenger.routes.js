@@ -175,8 +175,9 @@ router.get('/rides/:id', authMiddleware, rideDetails);
  * @swagger
  * /api/passenger/rides/{id}/cancel:
  *   post:
- *     summary: Cancel an ongoing/requested ride
- *     tags: [Passenger]
+ *     summary: Cancel an ongoing or requested ride
+ *     description: Allows a passenger or driver to cancel a ride. Stores who cancelled and the reason.
+ *     tags: [Passenger_Driver]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -186,11 +187,48 @@ router.get('/rides/:id', authMiddleware, rideDetails);
  *         schema:
  *           type: string
  *         description: Ride ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               reason:
+ *                 type: string
+ *                 example: "Passenger not available at pickup location"
  *     responses:
  *       200:
  *         description: Ride cancelled successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     _id:
+ *                       type: string
+ *                     status:
+ *                       type: string
+ *                       example: cancelled
+ *                     cancelReason:
+ *                       type: string
+ *                     cancelBy:
+ *                       type: string
+ *                       description: User ID of who cancelled the ride
+ *       400:
+ *         description: Cannot cancel (ride already started or completed)
+ *       403:
+ *         description: Forbidden (user not passenger/driver of the ride)
+ *       404:
+ *         description: Ride not found
  */
 router.post('/rides/:id/cancel', authMiddleware, cancelRide);
+
 
 /**
  * @swagger

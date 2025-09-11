@@ -1,5 +1,5 @@
 const mongoose= require('mongoose');
-
+const bcrypt = require('bcryptjs');
 const DriverSchema = new mongoose.Schema({
   verificationStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' },
   licenseNumber: String,
@@ -30,6 +30,7 @@ const UserSchema = new mongoose.Schema({
   role: { type: String, enum: ['passenger', 'driver', 'admin'], required: true },
   name: { type: String, required: true },
   email: { type: String, index: true, sparse: true },
+  password: { type: String },
   phone: { type: String, unique: true, sparse: true },
   referralCode: { type: String, index: true, unique: true, sparse: true },
   referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
@@ -40,5 +41,8 @@ const UserSchema = new mongoose.Schema({
   driver: DriverSchema
 }, { timestamps: true });
 
+UserSchema.methods.comparePassword = async function(password) {
+  return bcrypt.compare(password, this.password);
+};
 module.exports = mongoose.model('User', UserSchema);
 

@@ -269,24 +269,57 @@ res.json({
 
 
 const cancelRide = asyncHandler(async (req, res) => {
+  const { reason } = req.body;
+
   const ride = await Ride.findById(req.params.id);
-  if (!ride) return res.status(StatusCodes.NOT_FOUND).json({ success: false, message: 'Ride not found' });
-  if (ride.passenger.toString() !== req.user._id.toString())
+  if (!ride) {
+    return res.status(StatusCodes.NOT_FOUND).json({ success: false, message: 'Ride not found' });
+  }
+
+  // Only passenger or driver can cancel
+  if (
+    ride.passenger.toString() !== req.user._id.toString() &&
+    ride.driver?.toString() !== req.user._id.toString()
+  ) {
     return res.status(StatusCodes.FORBIDDEN).json({ success: false, message: 'Forbidden' });
-  if (['started', 'completed'].includes(ride.status))
+  }
+
+  if (['started', 'completed'].includes(ride.status)) {
     return res.status(StatusCodes.BAD_REQUEST).json({ success: false, message: 'Cannot cancel' });
+  }
 
   ride.status = 'cancelled';
+  ride.cancelReason = reason || 'No reason provided';
+  ride.cancelBy = req.user._id; // ✅ store who cancelled
   await ride.save();
 
-  if (ride.driver) notifyUser(ride.driver, { type: 'RIDE_CANCELLED', rideId: ride._id.toString() });
+  // notify other party
+  if (ride.driver && ride.driver.toString() !== req.user._id.toString()) {
+    notifyUser(ride.driver, {
+      type: 'RIDE_CANCELLED',
+      rideId: ride._id.toString(),
+      reason: ride.cancelReason,
+      cancelledBy: req.user._id.toString()
+    });
+    emitToUser(ride.driver.toString(), 'ride:cancelled', {
+      rideId: ride._id.toString(),
+      reason: ride.cancelReason,
+      cancelledBy: req.user._id.toString()
+    });
+  }
 
-   if (ride.driver) {
-      emitToUser(ride.driver.toString(), 'ride:cancelled', { rideId: ride._id.toString() });
-    }
-    emitToUser(ride.passenger.toString(), 'ride:update', { rideId: ride._id.toString(), status: 'cancelled' });
+  if (ride.passenger && ride.passenger.toString() !== req.user._id.toString()) {
+    emitToUser(ride.passenger.toString(), 'ride:update', {
+      rideId: ride._id.toString(),
+      status: 'cancelled',
+      reason: ride.cancelReason,
+      cancelledBy: req.user._id.toString()
+    });
+  }
+
   res.json({ success: true, data: ride });
 });
+
 
 const myRides = asyncHandler(async (req, res) => {
   const { status } = req.query; // e.g., ?status=completed
