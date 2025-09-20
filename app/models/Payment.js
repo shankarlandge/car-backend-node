@@ -6,7 +6,7 @@ const PaymentSchema = new mongoose.Schema({
   driver: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   amount: { type: Number, required: true },
   currency: { type: String, default: 'INR' },
-  provider: { type: String, enum: ['stripe', 'razorpay', 'cash'], default: 'cash' },
+  provider: { type: String, enum: ['razorpay', 'cash'], default: 'cash' },
   providerPaymentId: String,
   status: { type: String, enum: ['created', 'paid', 'failed', 'refunded'], default: 'created' },
   meta: Object
