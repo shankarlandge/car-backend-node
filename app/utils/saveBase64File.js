@@ -12,7 +12,7 @@ const saveBase64File = (base64String, folderName, filePrefix,req) => {
     const ext = matches[1].split('/')[1]; // e.g., 'jpeg', 'png', 'pdf'
     const buffer = Buffer.from(matches[2], 'base64');
 
-    const uploadDir = path.join(__dirname, '../../uploads', folderName);
+    const uploadDir = path.join(__dirname, '../uploads', folderName);
     if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
     const fileName = `${filePrefix}-${Date.now()}.${ext}`;

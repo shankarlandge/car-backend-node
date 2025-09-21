@@ -5,6 +5,7 @@ const TokenBlacklist = require('../models/TokenBlacklist');
 const base64Response = require('../utils/base64Response');
 const twilio = require('twilio');
 const User = require('../models/User');
+const Ride = require('../models/Ride');
 const { getIO } = require('../config/socket');
 
 const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
@@ -200,10 +201,43 @@ exports.getAuthUser = async (req, res) => {
       }
     }
 
+     // 📊 Ride statistics
+    let stats={}
+
+    // Only calculate stats for drivers
+    if (user.role === 'driver') {
+      stats = { acceptedPercentage: 0, completedPercentage: 0, cancelledPercentage: 0};
+      const [accepted, completed, cancelled, total] = await Promise.all([
+        Ride.countDocuments({ driver: userId, status: 'accepted' }),
+        Ride.countDocuments({ driver: userId, status: 'completed' }),
+        Ride.countDocuments({ driver: userId, status: 'cancelled' }),
+        Ride.countDocuments({ driver: userId })
+      ]);
+
+      const completedPercentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const cancelledPercentage = total > 0 ? Math.round((cancelled / total) * 100) : 0;
+      const acceptedPercentage = total > 0 ? Math.round((accepted / total) * 100) : 0;
+
+      stats = {completedPercentage, cancelledPercentage, acceptedPercentage };
+    }else if (user.role === 'passenger') {
+      stats = { completedPercentage: 0, cancelledPercentage: 0};
+      const [completed, cancelled, total] = await Promise.all([
+        Ride.countDocuments({ passenger: userId, status: 'completed' }),
+        Ride.countDocuments({ passenger: userId, status: 'cancelled' }),
+        Ride.countDocuments({ passenger: userId })
+      ]);
+
+      const completedPercentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const cancelledPercentage = total > 0 ? Math.round((cancelled / total) * 100) : 0;
+
+      stats = {completedPercentage, cancelledPercentage };
+    }
+
     // Add tokenExpire field to the user object
     const responseUser = {
       ...user,
-      tokenExpire: tokenExpired
+      tokenExpire: tokenExpired,
+      rideStats: stats
     };
 
     res.status(200).send(base64Response(responseUser));
@@ -218,7 +252,7 @@ exports.getAuthUser = async (req, res) => {
 exports.updateAuthUser = async (req, res) => {
   try {
     const userId = req.user._id;
-    const { name, role, phone, email, license, policeVerification, carFront, carBack, vehicle } = req.body;
+    const { name, role, phone,profileImage, email, license, policeVerification, carFront, carBack, vehicle } = req.body;
 
     let user = await User.findById(userId);
     if (!user) {
@@ -227,6 +261,9 @@ exports.updateAuthUser = async (req, res) => {
 
     if (name) user.name = name;
     if (email) user.email = email;
+    if (profileImage) {
+      user.profileImage = saveBase64File(profileImage, 'profiles', 'profileImage',req);
+    }
     if (role && ['passenger', 'driver', 'admin'].includes(role)) {
       user.role = role;
     }
@@ -322,4 +359,40 @@ exports.logout = async (req, res) => {
   }
 };
 
+exports.updateProfileImage = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { profileImage } = req.body;
+
+    if (!profileImage) {
+      return res.status(400).send(base64Response({ message: 'Profile image is required' }));
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).send(base64Response({ message: 'User not found' }));
+    }
+
+    // Save base64 image → uploads/profiles
+    user.profileImage = saveBase64File(profileImage, 'profiles', 'profileImage', req);
+
+    await user.save();
+
+    res.status(200).send(
+      base64Response({
+        message: 'Profile image updated successfully',
+        user: {
+          id: user._id,
+          name: user.name,
+          phone: user.phone,
+          role: user.role,
+          profileImage: user.profileImage
+        }
+      })
+    );
+  } catch (error) {
+    console.error(error);
+    res.status(500).send(base64Response({ message: 'Server error' }));
+  }
+};
 

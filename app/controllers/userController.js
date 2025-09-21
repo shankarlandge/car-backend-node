@@ -125,7 +125,7 @@ exports.deleteAccount = asyncHandler(async (req, res) => {
   // remove contact info
   req.user.phone = null;
   req.user.email = null;
-  req.user.avatarUrl = null;
+  req.user.profileImage = null;
 
   // for drivers: set driver status offline
   if (req.user.driver) req.user.driver.status = 'offline';

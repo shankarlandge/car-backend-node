@@ -62,8 +62,6 @@ const myAssignedRides = asyncHandler(async (req, res) => {
 // Race-condition safe version using atomic update
 const acceptRide = asyncHandler(async (req, res) => {
   const otp = crypto.randomInt(1000, 9999).toString(); // 4-digit OTP
-  console.log(req.params.id,"req.params.id");
-  console.log(req.user._id,"req.user._id");
   
   // Use atomic update to prevent race conditions and track driver response
   const ride = await Ride.findOneAndUpdate(
@@ -93,7 +91,7 @@ const acceptRide = asyncHandler(async (req, res) => {
       arrayFilters: [{ 'elem.driver': req.user._id }] // Only update the current driver's record
     }
   ).populate('passenger', 'name phone');
-console.log(ride);
+
 
   if (!ride) {
     return res.status(StatusCodes.CONFLICT).json({ 

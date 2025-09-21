@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { register, verifyOtp, login, getAuthUser, logout, updateAuthUser } = require('../controllers/authController');
+const { register, verifyOtp, login, getAuthUser, logout, updateAuthUser, updateProfileImage } = require('../controllers/authController');
 const authMiddleware = require('../middleware/authmiddleware');
 
 
@@ -216,6 +216,9 @@ router.get('/auth-user', authMiddleware, getAuthUser);
  *               role:
  *                 type: string
  *                 enum: [passenger, driver, admin]
+ *               profileImage:
+ *                 type: string
+ *                 description: Base64 string for driver profile image
  *               license:
  *                 type: string
  *                 description: Base64 string for driver license (optional)
@@ -277,8 +280,71 @@ router.get('/auth-user', authMiddleware, getAuthUser);
 
 router.put('/update', authMiddleware, updateAuthUser);
 
+/**
+ * @swagger
+ * /api/auth/profile/image:
+ *   put:
+ *     summary: Update authenticated user's profile image
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - profileImage
+ *             properties:
+ *               profileImage:
+ *                 type: string
+ *                 format: base64
+ *                 description: Base64 encoded profile image string
+ *                 example: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA..."
+ *     responses:
+ *       200:
+ *         description: Profile image updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "Profile image updated successfully"
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     name:
+ *                       type: string
+ *                     phone:
+ *                       type: string
+ *                     role:
+ *                       type: string
+ *                     profileImage:
+ *                       type: string
+ *                       description: URL or path of the uploaded profile image
+ *                       example: "/uploads/profiles/profileImage-1695658392.png"
+ *       400:
+ *         description: Missing profile image
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "Profile image is required"
+ *       404:
+ *         description: User not found
+ *       500:
+ *         description: Server error
+ */
 
-
+router.put('/profile/image', authMiddleware, updateProfileImage);
 /**
  * @swagger
  * /api/auth/logout:
