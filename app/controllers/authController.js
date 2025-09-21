@@ -237,7 +237,7 @@ exports.getAuthUser = async (req, res) => {
       ...user,
       tokenExpire: tokenExpired,
       rideStats: stats,
-      "TEST":"TESTVALUE"
+      "TEST":"TESTVALUE1"
     };
 
     res.status(200).send(base64Response(responseUser));
