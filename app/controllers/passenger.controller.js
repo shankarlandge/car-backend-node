@@ -219,7 +219,6 @@ const rideDetails = asyncHandler(async (req, res) => {
 
     driverRating = ratings.length > 0 ? ratings[0].avgRating.toFixed(1) : null;
   }
-  if(ride.status=='accepted'){
 res.json({
     success: true,
     data: {
@@ -229,41 +228,7 @@ res.json({
       driverRating,
   }
   });
-  }else{
-  res.json({
-    success: true,
-    data: {
-      ...ride.toObject(),
-      pickupDistanceKm,
-      estimatedPickupTime,
-      driverRating,
-      "driver": {
-      "_id": "68b7f0727b2b9c9a4ca6d627",
-      "name": "kamlesh shelar",
-      "phone": "+917020674054",
-      "driver": {
-        "vehicle": {
-          "brand": "Toyota",
-          "model": "Innova",
-          "color": "White",
-          "plate": "MH12AB1234"
-        },
-        "location": {
-          "type": "Point",
-          "coordinates": [
-            73.9476,
-            18.5539
-          ]
-        }
-      }
-    },
-    "pickupDistanceKm": "0.00",
-    "estimatedPickupTime": "3 min",
-    "otpExpiry": "2025-09-07T08:33:36.859Z",
-    "startOtp": "1234",
-  }
-  });
-  }
+  
 
 });
 
