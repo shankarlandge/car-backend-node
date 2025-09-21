@@ -230,14 +230,14 @@ exports.getAuthUser = async (req, res) => {
       const completedPercentage = total > 0 ? Math.round((completed / total) * 100) : 0;
       const cancelledPercentage = total > 0 ? Math.round((cancelled / total) * 100) : 0;
 
-      stats = {completedPercentage, cancelledPercentage };
+      stats = {completedPercentage, cancelledPercentage};
     }
-
     // Add tokenExpire field to the user object
     const responseUser = {
       ...user,
       tokenExpire: tokenExpired,
-      rideStats: stats
+      rideStats: stats,
+      "TEST":"TESTVALUE"
     };
 
     res.status(200).send(base64Response(responseUser));
