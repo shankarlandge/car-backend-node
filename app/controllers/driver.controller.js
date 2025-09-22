@@ -1,10 +1,12 @@
 const { StatusCodes } = require("http-status-codes");
 const Ride = require("../models/Ride");
+const User = require("../models/User");
 const asyncHandler = require("../utils/asyncHandler");
 const { notifyUser } = require("../services/notification.service");
 const { emitAll, emitToUser } = require("../config/socket");
 const Payment = require("../models/Payment");
 const crypto = require('crypto');
+const { getDistance } = require('geolib');
 
 const updateStatus = asyncHandler(async (req, res) => {
   const { status } = req.body; // 'online' | 'offline'
@@ -16,8 +18,8 @@ const updateStatus = asyncHandler(async (req, res) => {
 
   req.user.driver.status = status;
   await req.user.save();
-// emit to everyone (or to admin dashboards)
-    emitAll('drivers:status', { driverId: req.user._id.toString(), status });
+  // emit to everyone (or to admin dashboards)
+  emitAll('drivers:status', { driverId: req.user._id.toString(), status });
   res.json({ success: true, data: { status: req.user.driver.status } });
 });
 
@@ -30,12 +32,12 @@ const updateLocation = asyncHandler(async (req, res) => {
   req.user.driver.location = { type: 'Point', coordinates: [lng, lat] };
   req.user.driver.locationUpdatedAt = new Date();
   await req.user.save();
- // broadcast live location to all listeners (map screens)
-    emitAll('drivers:update', {
-      driverId: req.user._id.toString(),
-      lat, lng,
-      updatedAt: req.user.driver.locationUpdatedAt
-    });
+  // broadcast live location to all listeners (map screens)
+  emitAll('drivers:update', {
+    driverId: req.user._id.toString(),
+    lat, lng,
+    updatedAt: req.user.driver.locationUpdatedAt
+  });
   res.json({ success: true });
 });
 
@@ -62,23 +64,53 @@ const myAssignedRides = asyncHandler(async (req, res) => {
 // Race-condition safe version using atomic update
 const acceptRide = asyncHandler(async (req, res) => {
   const otp = crypto.randomInt(1000, 9999).toString(); // 4-digit OTP
-  
+
+  // get driver location
+  const driver = await User.findById(req.user._id).select('driver');
+  if (!driver || !driver.driver || !driver.driver.location) {
+    return res.status(400).json({ success: false, message: 'Driver location not available' });
+  }
+
+  // get ride details
+  const rideDoc = await Ride.findById(req.params.id);
+  if (!rideDoc) {
+    return res.status(404).json({ success: false, message: 'Ride not found' });
+  }
+
+  // compute distance (meters → km)
+  const distanceMeters = getDistance(
+    {
+      latitude: driver.driver.location.coordinates[1],
+      longitude: driver.driver.location.coordinates[0]
+    },
+    {
+      latitude: rideDoc.pickup.location.coordinates[1],
+      longitude: rideDoc.pickup.location.coordinates[0]
+    }
+  );
+console.log(rideDoc.pickup.location.coordinates,"rideDoc.pickup.location.coordinates");
+console.log(driver.driver.location.coordinates,"driver.driver.location.coordinates");
+
+  const distanceKm = (distanceMeters / 1000).toFixed(2);
+
+  // compute ETA assuming avg speed 30 km/h
+  const etaMin = `${Math.max(3, Math.round((distanceMeters / 1000) * 2))} min`;
   // Use atomic update to prevent race conditions and track driver response
   const ride = await Ride.findOneAndUpdate(
-    { 
-      _id: req.params.id, 
+    {
+      _id: req.params.id,
       status: 'requested', // Only accept if still in requested state
       $or: [
         { driver: { $exists: false } },
         { driver: null }
       ]
     },
-    { 
+    {
       driver: req.user._id,
       status: 'accepted',
       startOtp: otp,
       otpExpiry: new Date(Date.now() + 10 * 60 * 1000), // 10 min expiry
-      
+
       // Update the nearbyDrivers array to mark this driver as responded
       $set: {
         'nearbyDrivers.$[elem].responded': true,
@@ -86,7 +118,7 @@ const acceptRide = asyncHandler(async (req, res) => {
         'nearbyDrivers.$[elem].responseType': 'accepted'
       }
     },
-    { 
+    {
       new: true,
       arrayFilters: [{ 'elem.driver': req.user._id }] // Only update the current driver's record
     }
@@ -94,9 +126,9 @@ const acceptRide = asyncHandler(async (req, res) => {
 
 
   if (!ride) {
-    return res.status(StatusCodes.CONFLICT).json({ 
-      success: false, 
-      message: 'Ride no longer available or already assigned to another driver' 
+    return res.status(StatusCodes.CONFLICT).json({
+      success: false,
+      message: 'Ride no longer available or already assigned to another driver'
     });
   }
 
@@ -112,7 +144,7 @@ const acceptRide = asyncHandler(async (req, res) => {
     },
     {
       arrayFilters: [
-        { 
+        {
           'elem.driver': { $ne: req.user._id }, // Not the accepting driver
           'elem.responded': false // Haven't responded yet
         }
@@ -121,9 +153,9 @@ const acceptRide = asyncHandler(async (req, res) => {
   );
 
   // Notify passenger with driver details
-  notifyUser(ride.passenger._id, { 
-    type: 'RIDE_ACCEPTED', 
-    otp, 
+  notifyUser(ride.passenger._id, {
+    type: 'RIDE_ACCEPTED',
+    otp,
     rideId: ride._id.toString(),
     driver: {
       id: req.user._id,
@@ -134,9 +166,9 @@ const acceptRide = asyncHandler(async (req, res) => {
     }
   });
 
-  emitToUser(ride.passenger._id.toString(), 'ride:update', { 
-    rideId: ride._id.toString(), 
-    status: 'accepted', 
+  emitToUser(ride.passenger._id.toString(), 'ride:update', {
+    rideId: ride._id.toString(),
+    status: 'accepted',
     otp,
     driver: {
       id: req.user._id,
@@ -151,12 +183,18 @@ const acceptRide = asyncHandler(async (req, res) => {
   const otherDriverIds = ride.nearbyDrivers
     .filter(nd => nd.driver.toString() !== req.user._id.toString())
     .map(nd => nd.driver.toString());
-  
+
   otherDriverIds.forEach(driverId => {
     emitToUser(driverId, 'ride:taken', { rideId: ride._id.toString() });
   });
 
-  res.json({ success: true, data: ride });
+  res.json({
+    success: true, data: {
+      ...ride.toObject(),
+      pickupKm: distanceKm,
+      pickupEtaMin: etaMin
+    }
+  });
 });
 
 const startRide = asyncHandler(async (req, res) => {

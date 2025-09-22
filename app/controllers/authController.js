@@ -7,6 +7,7 @@ const twilio = require('twilio');
 const User = require('../models/User');
 const Ride = require('../models/Ride');
 const { getIO } = require('../config/socket');
+const Rating = require('../models/Rating');
 
 const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
 
@@ -203,7 +204,7 @@ exports.getAuthUser = async (req, res) => {
 
      // 📊 Ride statistics
     let stats={}
-
+    let driverRating = null;
     // Only calculate stats for drivers
     if (user.role === 'driver') {
       stats = { acceptedPercentage: 0, completedPercentage: 0, cancelledPercentage: 0};
@@ -219,6 +220,13 @@ exports.getAuthUser = async (req, res) => {
       const acceptedPercentage = total > 0 ? Math.round((accepted / total) * 100) : 0;
 
       stats = {completedPercentage, cancelledPercentage, acceptedPercentage };
+
+       const ratings = await Rating.aggregate([
+            { $match: { toUser: req.user._id } },
+            { $group: { _id: null, avgRating: { $avg: "$stars" } } }
+          ]);
+      
+          driverRating = ratings.length > 0 ? ratings[0].avgRating.toFixed(1) : null;
     }else if (user.role === 'passenger') {
       stats = { completedPercentage: 0, cancelledPercentage: 0};
       const [completed, cancelled, total] = await Promise.all([
@@ -236,6 +244,7 @@ exports.getAuthUser = async (req, res) => {
     const responseUser = {
       ...user,
       tokenExpire: tokenExpired,
+      driverRating,
       rideStats: stats,
       "TEST":"TESTVALUE1"
     };
