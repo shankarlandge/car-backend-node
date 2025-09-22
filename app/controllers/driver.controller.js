@@ -321,18 +321,11 @@ const getActiveRide = async (req, res) => {
 
     // Find ride where user is driver OR passenger
     const ride = await Ride.findOne({
-      $and: [
-        { status: { $in: activeStatuses } },
-        {
-          $or: [
-            { driverId: userId },
-            { passengerId: userId }
-          ]
-        }
-      ]
+      status: { $in: activeStatuses },
+      $or: [{ driver: userId }, { passenger: userId }]
     })
-    .populate('passenger', 'name phone')
-    .populate('driver', 'name phone driver.vehicle driver.location');
+      .populate('passenger', 'name phone')
+      .populate('driver', 'name phone vehicle location'); // location comes from User model
 
     if (!ride) {
       return res.json({
@@ -342,28 +335,37 @@ const getActiveRide = async (req, res) => {
       });
     }
 
-    // If status is accepted → calculate pickup distance/time
     let pickupKm = null;
-    let pickupTime = null;
+    let pickupEtaMin = null;
 
-    if (ride.status === "accepted" && ride.driverLocation && ride.pickupLocation) {
-      const distanceMeters = getDistance(
-        { latitude: ride.driverLocation.lat, longitude: ride.driverLocation.lng },
-        { latitude: ride.pickupLocation.lat, longitude: ride.pickupLocation.lng }
-      );
+    // ✅ Only calculate if ride accepted
+    if (ride.status === "accepted" && ride.driver?.location && ride.pickup?.location?.coordinates) {
+      const driverCoords = {
+        latitude: ride.driver.location.coordinates[1], // lat
+        longitude: ride.driver.location.coordinates[0], // lng
+      };
+
+      const pickupCoords = {
+        latitude: ride.pickup.location.coordinates[1], // lat
+        longitude: ride.pickup.location.coordinates[0], // lng
+      };
+
+      const distanceMeters = getDistance(driverCoords, pickupCoords);
       pickupKm = (distanceMeters / 1000).toFixed(2);
-      pickupTime = Math.ceil(distanceMeters / 500); // ~500m per min = 30km/h
+      pickupEtaMin = Math.ceil(distanceMeters / 500); // ~30km/h
     }
 
     return res.json({
-    success: true,
-    active: true,
-    data: {
-      ...ride.toObject(),
-      pickupKm,
-      pickupEtaMin,
-    },
-  });
+      success: true,
+      active: true,
+      data: {
+        ...ride.toObject(),
+        startOtp: undefined, // ❌ hide OTP from response
+        otpExpiry: undefined,
+        pickupKm,
+        pickupEtaMin,
+      },
+    });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ success: false, message: "Server error" });
