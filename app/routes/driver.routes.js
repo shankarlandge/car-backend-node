@@ -7,7 +7,8 @@ const {
   acceptRide,
   startRide,
   completeRide,
-  verifyOtpAndStartRide
+  verifyOtpAndStartRide,
+  getRideById
 } = require('../controllers/driver.controller');
 
 const router = express.Router();
@@ -241,5 +242,83 @@ router.post('/rides/:id/verify-otp-start', authMiddleware, verifyOtpAndStartRide
  *         description: Ride completed successfully
  */
 router.post('/rides/:id/complete', authMiddleware, completeRide);
+
+
+/**
+ * @swagger
+ * /api/driver/ride/{id}:
+ *   get:
+ *     summary: Get ride details by ID
+ *     tags: [Driver]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: Ride ID
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Ride details fetched successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     _id:
+ *                       type: string
+ *                       example: "64f9a56d89cdef1234567890"
+ *                     passenger:
+ *                       type: object
+ *                       properties:
+ *                         name:
+ *                           type: string
+ *                           example: "John Doe"
+ *                         phone:
+ *                           type: string
+ *                           example: "+91 9876543210"
+ *                     pickupLocation:
+ *                       type: object
+ *                       properties:
+ *                         lat:
+ *                           type: number
+ *                           example: 18.5204
+ *                         lng:
+ *                           type: number
+ *                           example: 73.8567
+ *                     dropLocation:
+ *                       type: object
+ *                       properties:
+ *                         lat:
+ *                           type: number
+ *                           example: 18.5312
+ *                         lng:
+ *                           type: number
+ *                           example: 73.8456
+ *                     status:
+ *                       type: string
+ *                       example: "accepted"
+ *                     pickupKm:
+ *                       type: number
+ *                       description: Distance (in km) from driver to pickup
+ *                       example: 3.2
+ *                     pickupTime:
+ *                       type: number
+ *                       description: Estimated time (in minutes) to reach pickup
+ *                       example: 8
+ *       404:
+ *         description: Ride not found
+ *       403:
+ *         description: Forbidden - only assigned driver can view
+ */
+router.get('/ride/:id', authMiddleware, getRideById);
 
 module.exports = router;

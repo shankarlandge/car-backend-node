@@ -17,6 +17,7 @@ const referralRoutes = require('./app/routes/referral.routes');
 const contactRoutes = require('./app/routes/contact.routes.js');
 const chatRoutes = require('./app/routes/chat.routes.js');
 const callRoutes = require('./app/routes/call.routes.js');
+const rideRoutes = require('./app/routes/rideRoutes.js');
 // const { notFound, errorHandler }= require('./app/middleware/errorMiddleware.js');
 
 
@@ -59,6 +60,7 @@ app.use('/api/referral', referralRoutes);
 app.use('/api/contact', contactRoutes)
 app.use('/api/chat', chatRoutes);
 app.use('/api/call', callRoutes);
+app.use('/api/ride', rideRoutes);
 
 
 //swagger

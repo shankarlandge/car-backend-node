@@ -8,6 +8,7 @@ const Payment = require("../models/Payment");
 const crypto = require('crypto');
 const { getDistance } = require('geolib');
 
+
 const updateStatus = asyncHandler(async (req, res) => {
   const { status } = req.body; // 'online' | 'offline'
   if (!['online', 'offline', 'busy'].includes(status))
@@ -88,8 +89,6 @@ const acceptRide = asyncHandler(async (req, res) => {
       longitude: rideDoc.pickup.location.coordinates[0]
     }
   );
-console.log(rideDoc.pickup.location.coordinates,"rideDoc.pickup.location.coordinates");
-console.log(driver.driver.location.coordinates,"driver.driver.location.coordinates");
 
   const distanceKm = (distanceMeters / 1000).toFixed(2);
 
@@ -265,6 +264,111 @@ const completeRide = asyncHandler(async (req, res) => {
   res.json({ success: true, data: ride });
 });
 
+
+const getRideById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  let ride = await Ride.findOne({
+    _id: id,
+    driver: req.user._id // only rides assigned to this driver
+  })
+    .populate('passenger', 'name phone')
+    .populate('driver', 'name phone driver.vehicle driver.location')
+    .select('-startOtp -otpExpiry'); // exclude OTP
+  if (!ride) {
+    return res
+      .status(StatusCodes.NOT_FOUND)
+      .json({ success: false, message: 'Ride not found or not assigned to you' });
+  }
+
+  let pickupKm = null;
+  let pickupEtaMin = null;
+
+  // Only calculate if ride is already accepted
+  if (ride.status === 'accepted' && ride.driver?.driver?.location) {
+    const driverLoc = ride.driver.driver.location;
+    const distanceMeters = getDistance(
+      {
+        latitude: driverLoc.coordinates[1],
+        longitude: driverLoc.coordinates[0],
+      },
+      {
+        latitude: ride.pickup.location.coordinates[1],
+        longitude: ride.pickup.location.coordinates[0],
+      }
+    );
+
+    pickupKm = (distanceMeters / 1000).toFixed(2);
+    const avgSpeedKmph = 30;
+    pickupEtaMin = Math.round((pickupKm / avgSpeedKmph) * 60);
+  }
+
+  res.json({
+    success: true,
+    data: {
+      ...ride.toObject(),
+      pickupKm,
+      pickupEtaMin,
+    },
+  });
+});
+
+const getActiveRide = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    // Active ride statuses
+    const activeStatuses = ["requested", "assigned", "accepted", "arriving", "started"];
+
+    // Find ride where user is driver OR passenger
+    const ride = await Ride.findOne({
+      $and: [
+        { status: { $in: activeStatuses } },
+        {
+          $or: [
+            { driverId: userId },
+            { passengerId: userId }
+          ]
+        }
+      ]
+    })
+    .populate('passenger', 'name phone')
+    .populate('driver', 'name phone driver.vehicle driver.location');
+
+    if (!ride) {
+      return res.json({
+        success: true,
+        active: false,
+        data: null
+      });
+    }
+
+    // If status is accepted → calculate pickup distance/time
+    let pickupKm = null;
+    let pickupTime = null;
+
+    if (ride.status === "accepted" && ride.driverLocation && ride.pickupLocation) {
+      const distanceMeters = getDistance(
+        { latitude: ride.driverLocation.lat, longitude: ride.driverLocation.lng },
+        { latitude: ride.pickupLocation.lat, longitude: ride.pickupLocation.lng }
+      );
+      pickupKm = (distanceMeters / 1000).toFixed(2);
+      pickupTime = Math.ceil(distanceMeters / 500); // ~500m per min = 30km/h
+    }
+
+    return res.json({
+    success: true,
+    active: true,
+    data: {
+      ...ride.toObject(),
+      pickupKm,
+      pickupEtaMin,
+    },
+  });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
 module.exports = {
   updateStatus,
   updateLocation,
@@ -272,5 +376,7 @@ module.exports = {
   acceptRide,
   startRide,
   verifyOtpAndStartRide,
-  completeRide
+  completeRide,
+  getRideById,
+  getActiveRide
 };
