@@ -1,8 +1,15 @@
 const express = require('express');
 const authMiddleware = require('../middleware/authmiddleware');
-const { getActiveRide } = require('../controllers/driver.controller');
+const { getActiveRide, saveUserRoute } = require('../controllers/driver.controller');
 
 const router = express.Router();
+
+/**
+ * @swagger
+ * tags:
+ *   name: Rides
+ *   description: Ride management APIs
+ */
 
 /**
  * @swagger
@@ -59,24 +66,72 @@ const router = express.Router();
  *                         name:
  *                           type: string
  *                           example: "Passenger One"
- *                     pickupLocation:
- *                       type: object
- *                       properties:
- *                         lat:
- *                           type: number
- *                           example: 18.5204
- *                         lng:
- *                           type: number
- *                           example: 73.8567
- *                     dropLocation:
- *                       type: object
  *                     pickupKm:
  *                       type: number
  *                       example: 3.2
- *                     pickupTime:
+ *                     pickupEtaMin:
  *                       type: number
  *                       example: 7
  */
-
 router.get('/active-ride/:userId', authMiddleware, getActiveRide);
+
+/**
+ * @swagger
+ * /api/ride/save-route/{userId}:
+ *   post:
+ *     summary: Save user's last visited route
+ *     tags: [Rides]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: userId
+ *         in: path
+ *         required: true
+ *         description: User ID
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               route:
+ *                 type: string
+ *                 example: "RideScreen"
+ *     responses:
+ *       200:
+ *         description: Route saved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Route saved successfully"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     _id:
+ *                       type: string
+ *                       example: "64f9a56d89cdef1234567890"
+ *                     name:
+ *                       type: string
+ *                       example: "John Doe"
+ *                     phone:
+ *                       type: string
+ *                       example: "+911234567890"
+ *                     lastRoute:
+ *                       type: string
+ *                       example: "RideScreen"
+ */
+
+
+router.post('/save-route/:userId', authMiddleware, saveUserRoute);
+
 module.exports = router;

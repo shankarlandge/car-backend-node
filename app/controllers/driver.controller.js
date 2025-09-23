@@ -226,8 +226,8 @@ const verifyOtpAndStartRide = asyncHandler(async (req, res) => {
   ride.startOtp = undefined;
   ride.otpExpiry = undefined;
   req.user.driver.status = 'busy';
-
-  await Promise.all([ride.save(), req.user.save()]);
+  User.driver.status = 'busy';
+  await Promise.all([ride.save(), req.user.save(), User.save()]);
 
   notifyUser(ride.passenger, { type: 'RIDE_STARTED', rideId: ride._id.toString() });
   emitToUser(ride.passenger.toString(), 'ride:update', { rideId: ride._id.toString(), status: 'started' });
@@ -243,7 +243,8 @@ const completeRide = asyncHandler(async (req, res) => {
 
   ride.status = 'completed';
   req.user.driver.status = 'online';
-  await Promise.all([ride.save(), req.user.save()]);
+  User.driver.status = 'online';
+  await Promise.all([ride.save(), req.user.save(), User.save()]);
 
   // (optional) create payment record if not exists
   await Payment.findOneAndUpdate(
@@ -324,8 +325,8 @@ const getActiveRide = async (req, res) => {
       status: { $in: activeStatuses },
       $or: [{ driver: userId }, { passenger: userId }]
     })
-      .populate('passenger', 'name phone')
-      .populate('driver', 'name phone vehicle location'); // location comes from User model
+      .populate('passenger', 'name phone lastRoute')
+      .populate('driver', 'name phone vehicle location lastRoute').select('-startOtp -otpExpiry -nearbyDrivers').sort({ createdAt: -1 }); // location comes from User model
 
     if (!ride) {
       return res.json({
@@ -358,10 +359,9 @@ const getActiveRide = async (req, res) => {
     return res.json({
       success: true,
       active: true,
+      lastRoute: req.user.lastRoute || null,
       data: {
         ...ride.toObject(),
-        startOtp: undefined, // ❌ hide OTP from response
-        otpExpiry: undefined,
         pickupKm,
         pickupEtaMin,
       },
@@ -371,6 +371,41 @@ const getActiveRide = async (req, res) => {
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };
+
+
+
+const saveUserRoute = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { route } = req.body;
+
+    if (!route) {
+      return res.status(400).json({ success: false, message: "Route is required" });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      userId,
+      { lastRoute: route },
+      { new: true }
+    ).select("name phone email role lastRoute");
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    return res.json({
+      success: true,
+      message: "Route saved successfully",
+      data: user,
+    });
+  } catch (error) {
+    console.error("saveUserRoute error:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+
+
 module.exports = {
   updateStatus,
   updateLocation,
@@ -380,5 +415,6 @@ module.exports = {
   verifyOtpAndStartRide,
   completeRide,
   getRideById,
-  getActiveRide
+  getActiveRide,
+  saveUserRoute
 };

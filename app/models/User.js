@@ -38,6 +38,7 @@ const UserSchema = new mongoose.Schema({
   deleted: { type: Boolean, default: false },
   deletedAt: Date,
   profileImage: String,
+  lastRoute: { type: String, default: null },
   driver: DriverSchema
 }, { timestamps: true });
 

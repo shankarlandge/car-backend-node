@@ -256,6 +256,8 @@ const cancelRide = asyncHandler(async (req, res) => {
   ride.status = 'cancelled';
   ride.cancelReason = reason || 'No reason provided';
   ride.cancelBy = req.user._id; // ✅ store who cancelled
+  User.driver.status = 'online'; // If driver, set to online
+  await User.save();
   await ride.save();
 
   // notify other party
