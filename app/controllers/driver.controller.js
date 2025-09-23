@@ -226,8 +226,9 @@ const verifyOtpAndStartRide = asyncHandler(async (req, res) => {
   ride.startOtp = undefined;
   ride.otpExpiry = undefined;
   req.user.driver.status = 'busy';
-  User.driver.status = 'busy';
-  await Promise.all([ride.save(), req.user.save(), User.save()]);
+  const user = await User.findById(req.user._id);
+  user.driver.status = 'busy';
+  await Promise.all([ride.save(), req.user.save(), user.save()]);
 
   notifyUser(ride.passenger, { type: 'RIDE_STARTED', rideId: ride._id.toString() });
   emitToUser(ride.passenger.toString(), 'ride:update', { rideId: ride._id.toString(), status: 'started' });
@@ -243,8 +244,9 @@ const completeRide = asyncHandler(async (req, res) => {
 
   ride.status = 'completed';
   req.user.driver.status = 'online';
-  User.driver.status = 'online';
-  await Promise.all([ride.save(), req.user.save(), User.save()]);
+  const user = await User.findById(req.user._id);
+  user.driver.status = 'online';
+  await Promise.all([ride.save(), req.user.save(), user.save()]);
 
   // (optional) create payment record if not exists
   await Payment.findOneAndUpdate(
