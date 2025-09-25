@@ -237,6 +237,8 @@ const cancelRide = asyncHandler(async (req, res) => {
   const { reason } = req.body;
 
   const ride = await Ride.findById(req.params.id);
+ 
+  
   if (!ride) {
     return res.status(StatusCodes.NOT_FOUND).json({ success: false, message: 'Ride not found' });
   }
@@ -249,7 +251,7 @@ const cancelRide = asyncHandler(async (req, res) => {
     return res.status(StatusCodes.FORBIDDEN).json({ success: false, message: 'Forbidden' });
   }
 
-  if (['started', 'completed'].includes(ride.status)) {
+  if (['completed'].includes(ride.status)) {
     return res.status(StatusCodes.BAD_REQUEST).json({ success: false, message: 'Cannot cancel' });
   }
 
@@ -257,8 +259,11 @@ const cancelRide = asyncHandler(async (req, res) => {
   ride.cancelReason = reason || 'No reason provided';
   ride.cancelBy = req.user._id; // ✅ store who cancelled
   const user = await User.findById(req.user._id);
+  if(user.role === 'driver'){
   user.driver.status = 'online'; // If driver, set to online
-  await user.save();
+   await user.save();
+  } 
+  
   await ride.save();
 
   // notify other party
