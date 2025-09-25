@@ -53,7 +53,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/passenger', passengerRoutes);
 app.use('/api/driver', driverRoutes);
 app.use('/api/admin', adminRoutes);
-app.use('/api/payment', paymentRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api/geocode', geocodeRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/referral', referralRoutes);
